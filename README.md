@@ -50,7 +50,7 @@ flowchart LR
 | OCR | [OCR.space](https://ocr.space/ocrapi) | Free tier, no card required |
 | Embeddings | Google Gemini `gemini-embedding-001` | Free tier, 768-dim vectors |
 | Vector database | [Supabase](https://supabase.com) (Postgres + pgvector) | Free tier, generous storage |
-| LLM (answer generation) | Google Gemini (`gemini-2.5-flash-lite` recommended) | Free tier, fast, generous rate limits |
+| LLM (answer generation) | Google Gemini (`gemini-3.6-flash-lite` recommended) | Free tier, fast, generous rate limits |
 
 ---
 
@@ -121,7 +121,7 @@ Each workflow contains placeholder values that need to be replaced with your own
 
 This project is designed to run entirely within free tiers, but keep in mind:
 
-- **Gemini free tier** has short-term rate limits (requests per minute). `gemini-2.5-flash-lite` currently offers the most generous limits for the answer-generation step.
+- **Gemini free tier** has short-term rate limits (requests per minute). `gemini-3.6-flash-lite` currently offers the most generous limits for the answer-generation step.
 - **Supabase free projects** may pause after a period of inactivity — simply resume them from the dashboard.
 - **OCR.space free tier** has a monthly request cap, more than sufficient for prototyping.
 
@@ -141,3 +141,10 @@ If deploying for others to use, consider adding request rate-limiting and authen
 ## License
 
 MIT
+
+---
+
+## Author
+
+Vishal Kumar Singh 
+IIT Madras
