@@ -1,0 +1,143 @@
+{
+  "name": "OCR to RAG Ingestion",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "id": "c114df3b-f436-4771-b70a-2a659e054eb3",
+      "name": "When clicking 'Execute workflow'"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.ocr.space/parse/image",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_OCR_SPACE_API_KEY"
+            },
+            {
+              "name": "language",
+              "value": "eng"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "Document"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [224, 0],
+      "id": "c63158ff-5a04-481e-a736-95469b149b91",
+      "name": "OCR Extraction (OCR.space)"
+    },
+    {
+      "parameters": {
+        "formTitle": "Document Upload",
+        "formDescription": "Upload your document or image here, and our system will extract the readable text for you.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Document",
+              "fieldType": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [192, -192],
+      "id": "063e8923-f472-4eeb-832e-36193849c62e",
+      "name": "On Form Submission",
+      "webhookId": "998c462e-9872-4bba-88a8-d526766aeb9d"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split extracted OCR text into overlapping chunks for embedding\nconst text = $input.first().json.ParsedResults[0].ParsedText;\n\nconst words = text.split(/\\s+/);\nconst chunkSize = 300;\nconst overlap = 50;\nconst chunks = [];\n\nlet i = 0;\nwhile (i < words.length) {\n  const chunkWords = words.slice(i, i + chunkSize);\n  if (chunkWords.length > 0) {\n    chunks.push(chunkWords.join(' '));\n  }\n  i += (chunkSize - overlap);\n}\n\nreturn chunks.map(chunk => ({ json: { content: chunk } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [448, 0],
+      "id": "c88cbd6f-abeb-46ac-80b6-c210defe594d",
+      "name": "Chunk Text"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=YOUR_GEMINI_API_KEY",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"content\": {\n    \"parts\": [\n      {\n        \"text\": \"{{ $json.content }}\"\n      }\n    ]\n  },\n  \"outputDimensionality\": 768\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [672, 0],
+      "id": "86ab92f3-6a10-4baa-9ea4-28cb7cd05b2e",
+      "name": "Generate Embedding (Gemini)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_PROJECT_REF.supabase.co/rest/v1/documents",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_SUPABASE_ANON_KEY"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ content: $('Chunk Text').item.json.content, source_file: \"uploaded_document\", embedding: $json.embedding.values }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [896, 0],
+      "id": "6d2950a1-4628-4785-bc6a-e2ef00e0eca6",
+      "name": "Store in Supabase"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking 'Execute workflow'": { "main": [[]] },
+    "On Form Submission": {
+      "main": [[{ "node": "OCR Extraction (OCR.space)", "type": "main", "index": 0 }]]
+    },
+    "OCR Extraction (OCR.space)": {
+      "main": [[{ "node": "Chunk Text", "type": "main", "index": 0 }]]
+    },
+    "Chunk Text": {
+      "main": [[{ "node": "Generate Embedding (Gemini)", "type": "main", "index": 0 }]]
+    },
+    "Generate Embedding (Gemini)": {
+      "main": [[{ "node": "Store in Supabase", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": ["ocr", "rag", "ingestion"]
+}

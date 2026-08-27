@@ -1,0 +1,10 @@
+.env
+*.env
+credentials.json
+*.key
+.n8n/
+n8n_data/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
